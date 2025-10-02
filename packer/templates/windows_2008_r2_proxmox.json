@@ -1,0 +1,266 @@
+{
+  "packer_version_constraint": ">= 1.8.0",
+  "builders": [
+    {
+      "type": "proxmox-iso",
+      "proxmox_url": "{{user `proxmox_url`}}",
+      "username": "{{user `proxmox_username`}}",
+      "password": "{{user `proxmox_password`}}",
+      "token": "{{user `proxmox_token`}}",
+      "node": "{{user `proxmox_node`}}",
+      "vm_name": "metasploitable3-win2k8",
+      "vm_id": "{{user `vm_id`}}",
+      "template_name": "metasploitable3-win2k8-template",
+      "insecure_skip_tls_verify": true,
+      "boot_wait": "10m",
+      "boot_command": [],
+      "communicator": "ssh",
+      "ssh_username": "vagrant",
+      "ssh_password": "vagrant",
+      "ssh_timeout": "2h",
+      "memory": 4096,
+      "cores": 2,
+      "sockets": 1,
+      "cpu_type": "host",
+      "disks": [
+        {
+          "type": "scsi",
+          "disk_size": "61440M",
+          "storage_pool": "{{user `storage_pool`}}",
+          "storage_pool_type": "{{user `storage_pool_type`}}",
+          "format": "qcow2"
+        }
+      ],
+      "network_adapters": [
+        {
+          "model": "virtio",
+          "bridge": "{{user `network_bridge`}}"
+        }
+      ],
+      "os": "win10",
+      "boot_iso": {
+        "iso_url": "{{user `iso_url`}}",
+        "iso_checksum": "{{user `iso_checksum`}}",
+        "iso_storage_pool": "{{user `iso_storage_pool`}}",
+        "unmount": true
+      },
+      "additional_iso_files": [
+        {
+          "device": "ide3",
+          "iso_file": "{{user `iso_storage_pool`}}:iso/virtio-win.iso",
+          "iso_checksum": "none",
+          "unmount": true
+        }
+      ],
+      "cloud_init": false,
+      "cloud_init_storage_pool": "{{user `storage_pool`}}",
+      "vm_interface": "virtio"
+    }
+  ],
+  "provisioners": [
+    {
+        "type": "shell-local",
+        "only_on": ["linux", "darwin"],
+        "inline": ["cd {{user `resources_dir`}} && {{user `resources_dir`}}/download-windows-files.sh"]
+    },
+    {
+        "type": "shell-local",
+        "only_on": ["windows"],
+        "inline": ["cd {{user `resources_dir`}} && powershell {{user `resources_dir`}}/download-windows-files.ps1"]
+    },
+    {
+      "type": "file",
+      "source": "{{user `scripts_dir`}}",
+      "destination": "C:/vagrant"
+    },
+    {
+      "type": "file",
+      "source": "{{user `resources_dir`}}",
+      "destination": "C:/vagrant"
+    },
+    {
+      "type": "shell",
+      "remote_path": "/tmp/script.bat",
+      "execute_command": "{{.Vars}} cmd /c C:/Windows/Temp/script.bat",
+      "scripts": [
+        "{{user `scripts_dir`}}/configs/update_root_certs.bat",
+        "{{user `scripts_dir`}}/configs/enable-rdp.bat"
+      ]
+    },
+    {
+      "type": "windows-shell",
+      "remote_path": "C:/Windows/Temp/script.bat",
+      "execute_command": "{{.Vars}} cmd /c C:/Windows/Temp/script.bat",
+      "scripts": [
+        "{{user `scripts_dir`}}/configs/disable_firewall.bat"
+      ]
+    },
+    {
+      "type": "windows-restart"
+    },
+    {
+      "type": "powershell",
+      "scripts": [
+        "{{user `scripts_dir`}}/installs/install_dotnet45.ps1"
+      ]
+    },
+    {
+      "type": "windows-restart"
+    },
+    {
+      "type": "powershell",
+      "scripts": [
+        "{{user `scripts_dir`}}/installs/install_wmf.ps1"
+      ]
+    },
+    {
+      "type": "windows-restart",
+      "pause_before": "180s"
+    },
+    {
+      "type": "powershell",
+      "scripts": [
+        "./scripts/configs/vagrant-ssh.ps1",
+        "./scripts/installs/chocolatey.ps1"
+      ],
+      "pause_before": "60s"
+    },
+    {
+      "type": "windows-restart"
+    },
+    {
+      "type": "powershell",
+      "elevated_user": "Administrator",
+      "elevated_password": "vagrant",
+      "scripts": [
+        "{{user `scripts_dir`}}/installs/setup_iis.bat",
+        "{{user `scripts_dir`}}/installs/setup_snmp.bat"
+      ]
+    },
+    {
+      "type": "windows-shell",
+      "remote_path": "C:/Windows/Temp/script.bat",
+      "execute_command": "{{.Vars}} cmd /c C:/Windows/Temp/script.bat",
+      "scripts": [
+        "{{user `scripts_dir`}}/configs/disable-auto-logon.bat",
+        "{{user `scripts_dir`}}/chocolatey_installs/chocolatey-compatibility.bat",
+        "{{user `scripts_dir`}}/chocolatey_installs/boxstarter.bat",
+        "{{user `scripts_dir`}}/chocolatey_installs/7zip.bat",
+        "{{user `scripts_dir`}}/configs/apply_password_settings.bat",
+        "{{user `scripts_dir`}}/configs/create_users.bat",
+        "{{user `scripts_dir`}}/installs/setup_ftp_site.bat",
+        "{{user `scripts_dir`}}/chocolatey_installs/java.bat"
+      ]
+    },
+    {
+      "type": "windows-restart"
+    },
+    {
+      "type": "windows-shell",
+      "remote_path": "C:/Windows/Temp/script.bat",
+      "execute_command": "{{.Vars}} cmd /c C:/Windows/Temp/script.bat",
+      "scripts": [
+        "{{user `scripts_dir`}}/chocolatey_installs/tomcat.bat",
+        "{{user `scripts_dir`}}/installs/setup_apache_struts.bat",
+        "{{user `scripts_dir`}}/installs/setup_glassfish.bat",
+        "{{user `scripts_dir`}}/installs/start_glassfish_service.bat",
+        "{{user `scripts_dir`}}/installs/setup_jenkins.bat",
+        "{{user `scripts_dir`}}/chocolatey_installs/vcredist2008.bat",
+        "{{user `scripts_dir`}}/installs/install_wamp.bat",
+        "{{user `scripts_dir`}}/installs/start_wamp.bat",
+        "{{user `scripts_dir`}}/installs/install_wordpress.bat",
+        "{{user `scripts_dir`}}/installs/install_openjdk6.bat",
+        "{{user `scripts_dir`}}/installs/setup_jmx.bat",
+        "{{user `scripts_dir`}}/chocolatey_installs/ruby.bat",
+        "{{user `scripts_dir`}}/installs/install_devkit.bat"
+      ]
+    },
+    {
+      "type": "windows-restart"
+    },
+    {
+      "type": "windows-shell",
+      "remote_path": "C:/Windows/Temp/script.bat",
+      "execute_command": "{{.Vars}} cmd /c C:/Windows/Temp/script.bat",
+      "scripts": [
+        "{{user `scripts_dir`}}/installs/install_rails_server.bat",
+        "{{user `scripts_dir`}}/installs/setup_rails_server.bat",
+        "{{user `scripts_dir`}}/installs/install_rails_service.bat",
+        "{{user `scripts_dir`}}/installs/setup_webdav.bat",
+        "{{user `scripts_dir`}}/installs/setup_mysql.bat",
+        "{{user `scripts_dir`}}/installs/install_manageengine.bat",
+        "{{user `scripts_dir`}}/installs/setup_axis2.bat",
+        "{{user `scripts_dir`}}/installs/install_backdoors.bat",
+        "{{user `scripts_dir`}}/configs/configure_firewall.bat",
+        "{{user `scripts_dir`}}/installs/install_elasticsearch.bat",
+        "{{user `scripts_dir`}}/installs/install_flags.bat"
+      ]
+    },
+    {
+      "type": "shell",
+      "remote_path": "/tmp/script.bat",
+      "execute_command": "{{.Vars}} cmd /c C:/Windows/Temp/script.bat",
+      "scripts": [
+        "{{user `scripts_dir`}}/installs/vm-guest-tools.bat",
+        "{{user `scripts_dir`}}/configs/packer_cleanup.bat"
+      ]
+    },
+    {
+      "type": "powershell",
+      "inline": [
+        "mkdir -p C:/startup"
+      ]
+    },
+    {
+      "type": "file",
+      "source": "{{user `scripts_dir`}}/configs/disable_firewall.bat",
+      "destination": "C:/startup/disable_firewall.bat"
+    },
+    {
+      "type": "file",
+      "source": "{{user `scripts_dir`}}/configs/enable_firewall.bat",
+      "destination": "C:/startup/enable_firewall.bat"
+    },
+    {
+      "type": "file",
+      "source": "{{user `scripts_dir`}}/configs/configure_firewall.bat",
+      "destination": "C:/startup/configure_firewall.bat"
+    },
+    {
+      "type": "file",
+      "source": "{{user `scripts_dir`}}/installs/install_share_autorun.bat",
+      "destination": "C:/startup/install_share_autorun.bat"
+    },
+    {
+      "type": "file",
+      "source": "{{user `scripts_dir`}}/installs/setup_linux_share.bat",
+      "destination": "C:/startup/setup_linux_share.bat"
+    }
+  ],
+  "post-processors": [
+    {
+      "only": ["qemu"],
+      "type": "compress",
+      "output": "{{template_dir}}/../builds/metasploitable3-win2k8-proxmox.qcow2.tar.gz",
+      "format": "tar.gz"
+    }
+  ],
+  "variables": {
+    "iso_url": "https://download.microsoft.com/download/4/1/D/41DEA7E0-B30D-4012-A1E3-F24DC03BA1BB/7601.17514.101119-1850_x64fre_server_eval_en-us-GRMSXEVAL_EN_DVD.iso",
+    "iso_checksum": "4263be2cf3c59177c45085c0a7bc6ca5",
+    "autounattend": "{{template_dir}}/../answer_files/2008_r2/Autounattend.xml",
+    "scripts_dir": "{{template_dir}}/../../scripts",
+    "resources_dir": "{{template_dir}}/../../resources",
+    "box_version": "0.1.0",
+    "proxmox_url": "{{env `PROXMOX_URL`}}",
+    "proxmox_username": "{{env `PROXMOX_USERNAME`}}",
+    "proxmox_password": "{{env `PROXMOX_PASSWORD`}}",
+    "proxmox_token": "{{env `PROXMOX_TOKEN`}}",
+    "proxmox_node": "{{env `PROXMOX_NODE`}}",
+    "vm_id": "{{env `VM_ID`}}",
+    "iso_storage_pool": "{{env `ISO_STORAGE_POOL`}}",
+    "storage_pool": "{{env `STORAGE_POOL`}}",
+    "storage_pool_type": "{{env `STORAGE_POOL_TYPE`}}",
+    "network_bridge": "{{env `NETWORK_BRIDGE`}}"
+  }
+}

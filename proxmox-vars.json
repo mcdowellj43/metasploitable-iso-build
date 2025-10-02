@@ -1,0 +1,21 @@
+{
+  "comment": "Proxmox configuration variables for Metasploitable3 Windows 2008 R2",
+  "iso_url": "https://download.microsoft.com/download/4/1/D/41DEA7E0-B30D-4012-A1E3-F24DC03BA1BB/7601.17514.101119-1850_x64fre_server_eval_en-us-GRMSXEVAL_EN_DVD.iso",
+  "iso_checksum": "4263be2cf3c59177c45085c0a7bc6ca5",
+  "autounattend": "./packer/answer_files/2008_r2/Autounattend.xml",
+  "scripts_dir": "./scripts",
+  "resources_dir": "./resources",
+  "box_version": "0.1.0",
+
+  "_comment_proxmox": "Proxmox-specific variables (only needed for direct Proxmox builder)",
+  "proxmox_url": "https://your-proxmox-host:8006/api2/json",
+  "proxmox_username": "packer@pve",
+  "proxmox_password": "your-password",
+  "proxmox_token": "",
+  "proxmox_node": "pve",
+  "vm_id": "9999",
+  "iso_storage_pool": "local",
+  "storage_pool": "local-lvm",
+  "storage_pool_type": "lvm-thin",
+  "network_bridge": "vmbr0"
+}
