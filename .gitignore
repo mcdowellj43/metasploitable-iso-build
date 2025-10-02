@@ -10,3 +10,19 @@ resources/windows_pre_downloads/
 *.DS_Store
 *.box
 *.iso
+
+# Large files (typically >50MB)
+*.vmdk
+*.vdi
+*.qcow2
+*.img
+*.ova
+*.ovf
+*.vhd
+*.vhdx
+*.raw
+*.dmg
+*.zip
+*.tar.gz
+*.7z
+*.rar
